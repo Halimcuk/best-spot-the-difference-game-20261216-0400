@@ -19,6 +19,21 @@ import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, type DossierCaps } from './vendor/makefun-game.ts';
 
+export const ENTRY_TITLE = 'LAST TRAIN EAST';
+export const CARRIAGE_COUNT = 5;
+export const DIFFERENCES_PER_CARRIAGE = 12;
+export const TOTAL_DIFFERENCES = CARRIAGE_COUNT * DIFFERENCES_PER_CARRIAGE;
+export const ENTRY_METADATA = {
+  title: ENTRY_TITLE,
+  carriages: CARRIAGE_COUNT,
+  differencesPerCarriage: DIFFERENCES_PER_CARRIAGE,
+  totalDifferences: TOTAL_DIFFERENCES,
+  premise: 'Spot every change aboard the last eastbound train before it leaves the station.',
+} as const;
+function entryBanner(): string {
+  return `${ENTRY_METADATA.title}: ${ENTRY_METADATA.carriages} carriages, ${ENTRY_METADATA.totalDifferences} differences to find (${ENTRY_METADATA.differencesPerCarriage} per carriage).`;
+}
+
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
@@ -43,6 +58,7 @@ try {
     join(out, 'dossier.json'),
     buildDossier(out, caps),
   );
+  console.log(entryBanner());
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
