@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LAST TRAIN EAST — a night-train spot-the-difference: 5 carriages, 60 differences, 3 hints a carriage, streak scoring, magnifier + keyboard play</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #3d2c52 0%, #241a38 55%, #171126 100%);
+    color: #f4ead2;
+    padding: 7px 14px 8px;
+  }
+  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: 3px; color: #ffd98a; text-shadow: 0 2px 0 #7d2e3e; }
+  .tagline { font-style: italic; color: #d8cdb2; font-size: 15px; }
+  .route { margin-left: auto; display: flex; align-items: center; gap: 0; }
+  .route-stop {
+    background: #2e2444; color: #d8cdb2; border: 2px solid #5a4a7a; border-radius: 999px;
+    padding: 4px 11px; font-family: inherit; font-size: 13px; cursor: pointer; white-space: nowrap;
+  }
+  .route-stop.current { background: #ffd98a; color: #2b2135; border-color: #ffd98a; font-weight: bold; }
+  .route-stop.done { border-color: #7fb069; color: #b8e0a8; }
+  .route-link { width: 16px; height: 3px; background: #5a4a7a; }
+  #hud {
+    display: flex; align-items: stretch; gap: 9px; margin: 6px 0;
+  }
+  .hud-box {
+    background: linear-gradient(180deg, #342a4e, #2a2140); border: 2px solid #5a4a7a;
+    border-radius: 12px; padding: 4px 12px; text-align: center; min-width: 100px;
+  }
+  .hud-box .label { font-size: 10.5px; letter-spacing: 2px; text-transform: uppercase; color: #b8a8d8; }
+  .hud-box .value { font-size: 23px; font-weight: bold; line-height: 1.05; color: #fff7e6; }
+  #counter-box { background: linear-gradient(180deg, #7d2e3e, #5c2130); border-color: #e9b44c; min-width: 124px; }
+  #counter-big { font-size: 38px; color: #ffd23e; line-height: 1; }
+  #counter-label { font-size: 12px; letter-spacing: 1px; color: #ffe9b0; }
+  #scene-box { flex: 1; text-align: left; min-width: 220px; }
+  #scene-title { font-size: 20px; font-weight: bold; color: #ffd98a; line-height: 1.1; }
+  #scene-sub { font-style: italic; color: #d8cdb2; font-size: 13px; }
+  #timer-box { min-width: 164px; }
+  #timer-clock { font-size: 27px; font-weight: bold; color: #fff7e6; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .bar { height: 10px; background: #171126; border-radius: 999px; overflow: hidden; border: 1px solid #5a4a7a; margin-top: 3px; }
+  .bar .fill { height: 100%; background: linear-gradient(90deg, #7fb069, #ffd23e); border-radius: 999px; transition: width .2s linear; }
+  .bar .fill.low { background: linear-gradient(90deg, #c0392b, #e4572e); }
+  #streak-pips { color: #ffd23e; letter-spacing: 3px; font-size: 13px; }
+  .controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  button.ctl {
+    background: #2e2444; color: #f4ead2; border: 2px solid #5a4a7a; border-radius: 9px;
+    padding: 4px 9px; font-family: inherit; font-size: 13.5px; cursor: pointer; white-space: nowrap;
+  }
+  button.ctl:hover { border-color: #ffd98a; }
+  button.ctl.on { background: #ffd98a; color: #2b2135; font-weight: bold; }
+  #panels { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .panel-wrap { position: relative; }
+  .panel-label {
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 3;
+    background: #171126d9; color: #ffd98a; border: 2px solid #e9b44c; border-radius: 999px;
+    padding: 2px 16px; font-weight: bold; letter-spacing: 2px; font-size: 15px; pointer-events: none;
+    white-space: nowrap;
+  }
+  .panel {
+    border: 3px solid #e9b44c; border-radius: 14px; overflow: hidden; cursor: crosshair;
+    box-shadow: 0 10px 30px #00000080; line-height: 0; background: #241a38;
+  }
+  .panel svg { width: 100%; height: auto; display: block; }
+  .hint-pulse { animation: pulse 0.65s ease-in-out infinite alternate; transform-origin: center; }
+  @keyframes pulse { from { opacity: 0.35; } to { opacity: 1; } }
+  #below { display: grid; grid-template-columns: 1fr 340px; gap: 12px; margin-top: 7px; align-items: start; }
+  #find-log { display: flex; flex-direction: column; gap: 3px; min-height: 26px; }
+  .log-item {
+    background: #2a2140; border-left: 5px solid #ffd23e; border-radius: 6px;
+    padding: 3px 12px; font-size: 14.5px; color: #fff7e6;
+  }
+  .log-item.miss { border-left-color: #e4572e; color: #f2c4b0; }
+  .log-item.info { border-left-color: #7fb3d5; color: #cfe6ef; }
+  .keys { font-size: 13.5px; color: #b8a8d8; line-height: 1.5; }
+  .keys b { color: #ffd98a; }
+  #lens {
+    position: fixed; width: 168px; height: 168px; border-radius: 50%; overflow: hidden;
+    border: 4px solid #ffd98a; box-shadow: 0 8px 28px #000c; pointer-events: none;
+    display: none; z-index: 40; background: #241a38;
+  }
+  #lens svg { display: block; }
+  #toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(16px);
+    background: #ffd23e; color: #2b2135; font-weight: bold; font-size: 17px;
+    padding: 9px 22px; border-radius: 999px; opacity: 0; pointer-events: none;
+    transition: opacity .18s, transform .18s; z-index: 50; box-shadow: 0 8px 24px #000a;
+    max-width: 92vw; text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #overlay {
+    position: fixed; inset: 0; background: #120c20c9; display: none;
+    align-items: center; justify-content: center; z-index: 60; padding: 16px;
+  }
+  #overlay.show { display: flex; }
+  .sheet {
+    background: linear-gradient(180deg, #342a4e, #241a38); border: 3px solid #e9b44c;
+    border-radius: 18px; padding: 22px 30px; max-width: 760px; width: 100%;
+    text-align: center; max-height: 94vh; overflow: auto; box-shadow: 0 18px 50px #000c;
+  }
+  .sheet h2 { margin: 4px 0 6px; color: #ffd98a; font-size: 28px; letter-spacing: 1px; }
+  .sheet-sub { color: #d8cdb2; font-style: italic; margin: 0 0 14px; font-size: 16px; }
+  .sheet-badge {
+    width: 54px; height: 54px; margin: 0 auto 6px; border-radius: 50%;
+    background: #7fb069; color: #fff; font-size: 32px; font-weight: bold; line-height: 54px;
+  }
+  .sheet-badge.warn { background: #c0392b; }
+  .big-button {
+    display: block; width: 100%; margin: 8px 0; padding: 12px; font-family: inherit;
+    font-size: 18px; font-weight: bold; border-radius: 12px; cursor: pointer;
+    background: #ffd98a; color: #2b2135; border: 2px solid #ffd98a;
+  }
+  .big-button.ghost { background: transparent; color: #f4ead2; border-color: #5a4a7a; font-weight: normal; }
+  .map-stops { display: flex; align-items: stretch; justify-content: center; margin: 10px 0 4px; }
+  .map-stop {
+    flex: 1; background: #2a2140; border: 2px solid #5a4a7a; border-radius: 12px;
+    color: #f4ead2; font-family: inherit; padding: 10px 6px; cursor: pointer;
+    display: flex; flex-direction: column; gap: 3px; align-items: center;
+  }
+  .map-stop.current { border-color: #ffd23e; background: #3d2c52; }
+  .map-stop.done { border-color: #7fb069; }
+  .map-clock { font-size: 21px; font-weight: bold; color: #ffd98a; }
+  .map-name { font-size: 14.5px; font-weight: bold; line-height: 1.2; }
+  .map-meta { font-size: 12px; color: #b8a8d8; line-height: 1.3; }
+  .map-line { width: 14px; align-self: center; height: 4px; background: #5a4a7a; flex: none; }
+  .howto { text-align: left; background: #1d1530; border-radius: 12px; padding: 12px 18px; margin: 14px 0; }
+  .howto h3 { margin: 2px 0 6px; color: #ffd98a; }
+  .howto p { margin: 6px 0; font-size: 15px; line-height: 1.45; color: #e8ddc4; }
+  .grade {
+    font-size: 96px; font-weight: bold; color: #ffd23e; line-height: 1;
+    text-shadow: 0 4px 0 #7d2e3e, 0 10px 30px #000a;
+  }
+  .final-stats { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 14px 0; }
+  .final-stats div { background: #1d1530; border: 2px solid #5a4a7a; border-radius: 12px; padding: 9px 14px; min-width: 108px; }
+  .final-stats b { display: block; font-size: 23px; color: #fff7e6; }
+  .final-stats span { font-size: 12px; color: #b8a8d8; text-transform: uppercase; letter-spacing: 1px; }
+  @media (max-width: 900px) {
+    #panels { grid-template-columns: 1fr; }
+    #below { grid-template-columns: 1fr; }
+    .route { margin-left: 0; flex-wrap: wrap; }
+    .map-stops { flex-direction: column; gap: 6px; }
+    .map-line { width: 4px; height: 12px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>LAST TRAIN EAST</h1>
+  <span class="tagline">a night-train spot-the-difference · 5 carriages · 60 differences · 3 hints a carriage</span>
+  <nav class="route" id="route" aria-label="Carriages"></nav>
+</header>
+
+<section id="hud" aria-label="Game status">
+  <div class="hud-box" id="counter-box">
+    <div id="counter-big">10</div>
+    <div id="counter-label">differences left</div>
+  </div>
+  <div class="hud-box" id="scene-box">
+    <div id="scene-title">18:05 · Platform Nine Departure</div>
+    <div id="scene-sub">Dusk. The eastbound night train is boarding.</div>
+    <div class="controls" style="margin-top:5px">
+      <button class="ctl" id="hint-button">💡 Hint −10s (H)</button>
+      <button class="ctl" id="pause-button">❚❚ Pause (P)</button>
+      <button class="ctl" id="restart-button">↺ Restart (R)</button>
+      <button class="ctl on" id="magnifier-button">🔍 Magnifier (M)</button>
+      <button class="ctl" id="map-button">🗺 Route &amp; help</button>
+    </div>
+  </div>
+  <div class="hud-box" id="timer-box">
+    <div class="label">Time left · wrong −5s</div>
+    <div id="timer-clock">3:30</div>
+    <div class="bar"><div class="fill" id="timer-bar-fill" style="width:100%"></div></div>
+  </div>
+  <div class="hud-box">
+    <div class="label">Score</div>
+    <div class="value" id="score-value">0</div>
+    <div class="label">found <span id="found-value">0 / 60</span></div>
+  </div>
+  <div class="hud-box">
+    <div class="label">Streak</div>
+    <div class="value" id="streak-value">x1</div>
+    <div id="streak-pips">●○○○○</div>
+  </div>
+  <div class="hud-box">
+    <div class="label">Hints left</div>
+    <div class="value" id="hint-value">3 / 3</div>
+    <div class="label">−10s each</div>
+  </div>
+</section>
+
+<main id="panels">
+  <div class="panel-wrap">
+    <div class="panel-label">ORIGINAL</div>
+    <div class="panel" id="panel-left"></div>
+  </div>
+  <div class="panel-wrap">
+    <div class="panel-label" id="panel-right-label">WITH 10 DIFFERENCES</div>
+    <div class="panel" id="panel-right"></div>
+  </div>
+</main>
+
+<section id="below">
+  <div id="find-log" aria-live="polite"></div>
+  <div class="keys">
+    Click <b>either panel</b>. Differences can be <b>removed, recoloured, moved, resized, flipped</b> or <b>added</b>.<br>
+    Keyboard: <b>arrows/WASD</b> crosshair · <b>Enter</b> click · <b>Tab</b> swap panel · <b>H</b> hint · <b>R</b> restart · <b>P</b> pause · <b>M</b> magnifier · <b>1–5</b> carriage.
+  </div>
+</section>
+
+<div id="lens" aria-hidden="true"></div>
+<div id="toast" role="status"></div>
+<div id="overlay"></div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
